@@ -23,44 +23,40 @@ func HandleLogin(w http.ResponseWriter, req *http.Request) {
 
 	switch req.Method {
 	case GET:
-		{
-			session, err := req.Cookie("session")
+		session, err := req.Cookie("session")
+		if err == nil {
+			username, err := DB_UserLookupLoginToken(session.Value)
+
 			if err == nil {
-				username, err := DB_UserLookupLoginToken(session.Value)
+				data.Username = username
 
-				if err == nil {
-					data.Username = username
-
-				} else if err == DB_ErrorLoginSessionExpired {
-					data.Error = "Your session has expired. Please log in again"
-					w.Header().Add("Set-Cookie", "session=; expires=Thu, 01 Jan 1970 00:00:00 GMT")
-				}
+			} else if err == DB_ErrorLoginSessionExpired {
+				data.Error = "Your session has expired. Please log in again"
+				w.Header().Add("Set-Cookie", "session=; expires=Thu, 01 Jan 1970 00:00:00 GMT")
 			}
-			Render(w, "login-page", data)
 		}
+		Render(w, "login-page", data)
 
 	case POST:
-		{
-			username := req.PostFormValue("username")
-			password := req.PostFormValue("password")
+		username := req.PostFormValue("username")
+		password := req.PostFormValue("password")
 
-			token, err := DB_UserLogin(username, password)
+		token, err := DB_UserLogin(username, password)
 
-			if err == nil {
-				data.Username = token.Username
-				cookie := fmt.Sprintf("session=%s; Max-Age=3600", token.Token)
-				w.Header().Add("Set-Cookie", cookie)
-				fmt.Println(data)
-				Render(w, "login-page-username", data)
+		if err == nil {
+			data.Username = token.Username
+			cookie := fmt.Sprintf("session=%s; Max-Age=3600", token.Token)
+			w.Header().Add("Set-Cookie", cookie)
+			fmt.Println(data)
+			Render(w, "login-page-username", data)
 
-			} else if err == DB_ErrorAccountLocked {
-				data.Error = "Your account had been disabled. Please contact your administrator"
-				Render(w, "login-page-form", data)
+		} else if err == DB_ErrorAccountLocked {
+			data.Error = "Your account had been disabled. Please contact your administrator"
+			Render(w, "login-page-form", data)
 
-			} else {
-				data.Error = "Unknown username or password"
-				Render(w, "login-page-form", data)
-			}
+		} else {
+			data.Error = "Unknown username or password"
+			Render(w, "login-page-form", data)
 		}
 
 	default:

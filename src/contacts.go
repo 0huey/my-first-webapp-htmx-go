@@ -23,87 +23,79 @@ type FormData struct {
 func HandleContacts(w http.ResponseWriter, req *http.Request) {
 	switch req.Method {
 	case GET:
-		{
-			params := req.URL.Query()
+		params := req.URL.Query()
 
-			if params.Has("id") {
-				//GET 1 contact
+		if params.Has("id") {
+			//GET 1 contact
 
-				id, err := strconv.Atoi(params.Get("id"))
-				if err != nil {
-					http.Error(w, "Malformed ID", http.StatusBadRequest)
-					return
-				}
-				contact := DB_GetOneContact(id)
-				if contact.IsNull() {
-					http.NotFound(w, req)
-					return
-				}
-				Render(w, "contact-row", contact)
-
-			} else if params.Has("edit") {
-				// send edit form
-
-				edit_id, err := strconv.Atoi(params.Get("edit"))
-				if err != nil {
-					http.Error(w, "Malformed ID", http.StatusBadRequest)
-					return
-				}
-				contact := DB_GetOneContact(edit_id)
-				if contact.IsNull() {
-					http.NotFound(w, req)
-					return
-				}
-				form := contact.ToFormData()
-				Render(w, "contact-edit-form", form)
-
-			} else if params.Has("search") {
-				Render(w, "contacts-table", DB_GetAllContactsSearch(params.Get("search")))
-
-			} else {
-				Render(w, "contacts-page", nil)
+			id, err := strconv.Atoi(params.Get("id"))
+			if err != nil {
+				http.Error(w, "Malformed ID", http.StatusBadRequest)
+				return
 			}
+			contact := DB_GetOneContact(id)
+			if contact.IsNull() {
+				http.NotFound(w, req)
+				return
+			}
+			Render(w, "contact-row", contact)
+
+		} else if params.Has("edit") {
+			// send edit form
+
+			edit_id, err := strconv.Atoi(params.Get("edit"))
+			if err != nil {
+				http.Error(w, "Malformed ID", http.StatusBadRequest)
+				return
+			}
+			contact := DB_GetOneContact(edit_id)
+			if contact.IsNull() {
+				http.NotFound(w, req)
+				return
+			}
+			form := contact.ToFormData()
+			Render(w, "contact-edit-form", form)
+
+		} else if params.Has("search") {
+			Render(w, "contacts-table", DB_GetAllContactsSearch(params.Get("search")))
+
+		} else {
+			Render(w, "contacts-page", nil)
 		}
 
 	case POST:
-		{
-			new := ContactEntry{
-				Name:  req.PostFormValue("name"),
-				Email: req.PostFormValue("email"),
-			}
-
-			if len(new.Name) == 0 || len(new.Email) == 0 {
-				http.Error(w, "Malformed data", http.StatusBadRequest)
-				return
-			}
-			validateAndInsertNewContact(new, w, req)
+		new := ContactEntry{
+			Name:  req.PostFormValue("name"),
+			Email: req.PostFormValue("email"),
 		}
 
-	case PUT:
-		{
-			id, err := strconv.Atoi(req.URL.Query().Get("id"))
-			if err != nil {
-				http.Error(w, "Malformed ID", http.StatusBadRequest)
-				return
-			}
-			new := ContactEntry{Id: id,
-				Name:  req.PostFormValue("name"),
-				Email: req.PostFormValue("email")}
-			validateAndInsertNewContact(new, w, req)
-		}
-
-	case DELETE:
-		{
-			id, err := strconv.Atoi(req.URL.Query().Get("id"))
-			if err != nil {
-				http.Error(w, "Malformed ID", http.StatusBadRequest)
-				return
-			}
-
-			DB_DeleteContact(id)
-			// status header will default to OK
+		if len(new.Name) == 0 || len(new.Email) == 0 {
+			http.Error(w, "Malformed data", http.StatusBadRequest)
 			return
 		}
+		validateAndInsertNewContact(new, w, req)
+
+	case PUT:
+		id, err := strconv.Atoi(req.URL.Query().Get("id"))
+		if err != nil {
+			http.Error(w, "Malformed ID", http.StatusBadRequest)
+			return
+		}
+		new := ContactEntry{Id: id,
+			Name:  req.PostFormValue("name"),
+			Email: req.PostFormValue("email")}
+		validateAndInsertNewContact(new, w, req)
+
+	case DELETE:
+		id, err := strconv.Atoi(req.URL.Query().Get("id"))
+		if err != nil {
+			http.Error(w, "Malformed ID", http.StatusBadRequest)
+			return
+		}
+
+		DB_DeleteContact(id)
+		// status header will default to OK
+		return
 
 	default:
 		http.Error(w, "Malformed ID", http.StatusBadRequest)

@@ -22,6 +22,7 @@ type IndexContext struct {
 }
 
 func main() {
+	ParseConfig()
 	defer DB_Init().Close()
 
 	template_glob = template.Must(template.ParseGlob("templates/*.html"))
